@@ -6,7 +6,7 @@ function readColor(color) {
     }
     return [Math.fround(color[0]), Math.fround(color[1]), Math.fround(color[2])];
 }
-/** Generate the default swatches for a color harmony. */
+/** Generate swatches for a color harmony. */
 export function generatePalette(base, rule) {
     return palette(readColor(base), rule);
 }
