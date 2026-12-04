@@ -5,31 +5,32 @@ import { generatePalette, samplePalette, sampleRamp } from '../dist/index.js'
 
 const oracle = JSON.parse(readFileSync(new URL('./fixtures/oracle.json', import.meta.url), 'utf8'))
 const tolerance = 0.003
-const firstRules = new Set(['Analogous', 'Complementary', 'Triad'])
+const lchSchemeTolerance = 0.05
 
-function compare(actual, expected, description) {
+function compare(actual, expected, description, channelTolerance = tolerance) {
   assert.equal(actual.length, expected.length, description)
   for (const [index, color] of actual.entries()) {
     assert.equal(color.length, 3, description)
     for (const [channel, value] of color.entries()) {
       const reference = expected[index][channel]
       assert.ok(value >= 0 && value <= 255, `${description}, sample ${index}, channel ${channel} outside RGB range`)
-      assert.ok(Math.abs(value - reference) <= tolerance,
+      assert.ok(Math.abs(value - reference) <= channelTolerance,
         `${description}, sample ${index}, channel ${channel}: ${value} vs ${reference}`)
     }
   }
 }
 
 test('default swatches agree with the C++ reference', () => {
-  for (const { rule, base, swatches } of oracle.palettes.filter(entry => firstRules.has(entry.rule))) {
+  for (const { rule, base, swatches } of oracle.palettes) {
     compare(generatePalette(base, rule), swatches, `${rule} ${base}`)
   }
 })
 
 test('scheme ramps agree in RGB, HSB, and CIELCh', () => {
-  for (const { rule, base, ramps } of oracle.palettes.filter(entry => firstRules.has(entry.rule))) {
+  for (const { rule, base, ramps } of oracle.palettes) {
     for (const [space, expected] of Object.entries(ramps)) {
-      compare(samplePalette(base, rule, expected.length, { space }), expected, `${rule} ${base} ${space}`)
+      compare(samplePalette(base, rule, expected.length, { space }), expected,
+        `${rule} ${base} ${space}`, space === 'lch' ? lchSchemeTolerance : tolerance)
     }
   }
 })
@@ -62,4 +63,9 @@ test('public input validation rejects unsupported values', () => {
   assert.throws(() => sampleRamp([[0, 0, 0]], Infinity), RangeError)
   assert.throws(() => sampleRamp([[0, 0, 0]], 3, { space: 'lab' }), RangeError)
   assert.throws(() => sampleRamp([[0, 0, 0]], 3, { positions: [Infinity] }), RangeError)
+})
+
+test('hue wrap remains in range for inputs immediately below red', () => {
+  compare(generatePalette([255, 0, 1e-30], 'Triad'), generatePalette([255, 0, 0], 'Triad'),
+    'Triad just below red')
 })

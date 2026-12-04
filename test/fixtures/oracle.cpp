@@ -51,7 +51,9 @@ int main(int argc, char** argv) {
         {140, 80, 200}, {240, 120, 30}, {250, 12, 25}, {127, 128, 128},
         {96, 96, 96}, {0, 0, 0}, {255, 255, 255}, {30, 127.5f, 85},
         {102, 30, 60}, {38, 76.5f, 61}, {221, 80, 140}, {38, 44, 60},
-        {255, 0, 0}, {255, 255, 0},
+        {255, 0, 0}, {255, 255, 0}, {17, 170, 118}, {225, 90, 105},
+        {178, std::nextafter(178.0f, 0.0f), 178},
+        {255, std::nextafter(255.0f, 0.0f), 255},
     };
     const std::pair<ColorSpace, const char*> spaces[] = {
         {ColorSpace::Rgb, "rgb"}, {ColorSpace::Hsb, "hsb"}, {ColorSpace::Lch, "lch"},
@@ -113,6 +115,8 @@ int main(int argc, char** argv) {
 
     const std::vector<TestColor> colors{{252, 5, 25}, {235, 27, 8}, {130, 130.125f, 130}, {12, 150, 232}};
     const std::vector<TestColor> opposite{{255, 0, 0}, {0, 255, 255}};
+    const std::vector<TestColor> almostOpposite{{255, 84.9656296f, 0}, {0, 170.034424f, 255}};
+    const std::vector<TestColor> almostNeutral{{11, std::nextafter(11.0f, 0.0f), 11}, {44, 19, 247}};
     const std::vector<TestColor> singleton{{17, 26, 33}};
     const std::vector<TestColor> empty;
     const std::vector<float> unsorted{0.25f, 0.1f, 0.5f, 0.75f};
@@ -127,7 +131,8 @@ int main(int argc, char** argv) {
     const GradientCase gradients[] = {
         {colors, nullptr, 9}, {colors, &unsorted, 13}, {colors, &duplicates, 9},
         {colors, &outside, 9}, {colors, &wrongStops, 9}, {colors, &unsorted, 1},
-        {opposite, nullptr, 5}, {opposite, &narrow, 3}, {singleton, nullptr, 3},
+        {opposite, nullptr, 5}, {opposite, &narrow, 3},
+        {almostOpposite, nullptr, 5}, {almostNeutral, nullptr, 5}, {singleton, nullptr, 3},
         {empty, nullptr, 3}, {colors, nullptr, 0},
     };
 

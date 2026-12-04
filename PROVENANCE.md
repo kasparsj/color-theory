@@ -64,3 +64,12 @@ The driver uses the pinned test suite's `TestColor` adapter and emits RGB on
 the 0–255 scale with nine significant digits, enough to round-trip C++ float
 values. Generation was verified with GCC 13.3.0. The suite compares channels
 individually and reports the case and channel if a comparison fails.
+
+RGB, HSB, and standalone ramp fixtures use a tolerance of 0.003 per channel.
+Scheme-wide CIELCh fixtures use 0.05 per channel to allow differences in the
+hue of nearly neutral swatches. CIELCh uses JavaScript's `Math.cbrt`. A
+last-bit difference from the C++ platform's `cbrtf` can shift the CIELCh hue
+of a color with very little chroma. In a separate sweep of 8,192 midpoint
+pairs, the maximum difference was below 0.001 across 6,144 ordinary pairs and
+below 0.68 across 2,048 exact-gray and one-float-step-from-gray pairs. Results
+can vary with the C++ math library.
