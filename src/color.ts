@@ -1,3 +1,5 @@
+import { srgbPower } from './srgb-power.js'
+
 export type Triple = readonly [number, number, number]
 export type RGB = Triple
 export type ColorSpace = 'rgb' | 'hsb' | 'lch'
@@ -27,7 +29,8 @@ export function toHsb(color: RGB): Triple {
   const blue = float(color[2] / 255)
   const max = Math.max(red, green, blue)
   const range = float(max - Math.min(red, green, blue))
-  if (range === 0) return [0, 0, max]
+  const brightness = float(max * 255)
+  if (range === 0) return [0, 0, brightness]
 
   let sector: number
   if (max === red) {
@@ -38,19 +41,24 @@ export function toHsb(color: RGB): Triple {
     sector = float(float(float(red - green) / range) + 4)
   }
   const hue = float(wrapDegrees(float(sector * 60)))
-  return [hue === 360 ? 0 : hue, range / max, max]
+  return [float(float(hue / 360) * 255), float(float(range / max) * 255), brightness]
 }
 
 export function fromHsb(hue: number, saturation: number, brightness: number): RGB {
-  const sector = float(float(wrapDegrees(hue) / 360) * 6)
-  const value = float(clampUnit(brightness))
-  const sat = float(clampUnit(saturation))
+  const hueChannel = float(hue % 255)
+  const wrappedHue = hueChannel < 0 ? float(hueChannel + 255) : hueChannel
+  const degrees = float(float(wrappedHue / 255) * 360)
+  const sector = float(degrees / 60)
+  const index = Math.floor(sector)
+  const value = float(Math.max(0, Math.min(brightness, 255)) / 255)
+  const sat = float(Math.max(0, Math.min(saturation, 255)) / 255)
   const base = float(float(value * float(1 - sat)) * 255)
   const high = float(value * 255)
-  const middleWeight = float(sat * Math.abs(sector % 2 - 1))
+  const fraction = float(sector - index)
+  const middleWeight = float(sat * (index % 2 === 0 ? float(1 - fraction) : fraction))
   const middle = float(float(value * float(1 - middleWeight)) * 255)
 
-  switch (Math.floor(sector)) {
+  switch (index % 6) {
     case 0: return [high, middle, base]
     case 1: return [middle, high, base]
     case 2: return [base, high, middle]
@@ -64,7 +72,7 @@ function linearPercent(channel: number): number {
   const value = float(float(channel) / 255)
   if (value <= float(0.04045)) return float(float(value / float(12.92)) * 100)
   const base = float(float(value + float(0.055)) / float(1.055))
-  return float(float(base ** float(2.4)) * 100)
+  return float(srgbPower(base) * 100)
 }
 
 function rgbFromLinear(value: number): number {
@@ -147,8 +155,8 @@ function toLch(color: RGB): Triple {
   const x = labCurve(float(xyzChannel(red, green, blue, [0.4124, 0.3576, 0.1805]) / float(WHITE_X)))
   const y = labCurve(float(xyzChannel(red, green, blue, [0.2126, 0.7152, 0.0722]) / WHITE_Y))
   const z = labCurve(float(xyzChannel(red, green, blue, [0.0193, 0.1192, 0.9505]) / float(WHITE_Z)))
-  const a = float(500 * (x - y))
-  const b = float(200 * (y - z))
+  const a = float(500 * float(x - y))
+  const b = float(200 * float(y - z))
   const angle = float(atan2Float(b, a) * (180 / Math.PI))
   const hue = angle < 0 ? float(angle + 360) : angle
   const lightness = float(float(116 * y) - 16)
@@ -183,11 +191,8 @@ function lerpHue(from: number, to: number, amount: number, turn: number): number
   return float(from + float(distance * amount))
 }
 
-function lerpHsbHue(from: number, to: number, amount: number): number {
-  // The HSB channel stores one turn on the same float32 scale as RGB.
-  const start = float(float(from / 360) * 255)
-  const end = float(float(to / 360) * 255)
-  return lerpHue(start, end, amount, 255) * (360 / 255)
+function lerpChannel(from: number, to: number, amount: number): number {
+  return float(float(float(1 - amount) * from) + float(amount * to))
 }
 
 export function blend(a: RGB, b: RGB, amount: number, space: ColorSpace): RGB {
@@ -198,9 +203,9 @@ export function blend(a: RGB, b: RGB, amount: number, space: ColorSpace): RGB {
       const [hueA, satA, brightnessA] = toHsb(a)
       const [hueB, satB, brightnessB] = toHsb(b)
       return fromHsb(
-        lerpHsbHue(hueA, hueB, amount),
-        lerp(satA, satB, amount),
-        lerp(brightnessA, brightnessB, amount),
+        lerpHue(hueA, hueB, amount, 255),
+        lerpChannel(satA, satB, amount),
+        lerpChannel(brightnessA, brightnessB, amount),
       )
     }
     case 'lch': {

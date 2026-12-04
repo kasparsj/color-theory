@@ -56,8 +56,8 @@ hue along the shortest arc. CIELCh uses the C++ reference's D65 white point and
 clamps its output to sRGB channel limits.
 
 The ramp uses evenly spaced stops by default. A `positions` array with one
-value per swatch sets the stop locations. Entries are paired with the colors
-before sorting. The TypeScript port keeps equal positions in input order.
+value per swatch sets the stop locations. Each value must stay finite after
+float32 rounding. Entries are paired with the colors before sorting. The TypeScript port keeps equal positions in input order.
 Samples span 0 to 1 and extend the first and last colors when the stops lie
 inside that interval.
 A different number of positions falls back to even spacing.
@@ -70,7 +70,7 @@ nonfinite positions, and invalid step counts throw `RangeError`.
 Without a `positions` array, Complementary in CIELCh uses its reference sample
 allocation. It samples within the primary and opposite groups, with an abrupt
 transition between them. Short ramps take the first swatches in order and some
-longer ramps can end before the final swatch. Passing any finite `positions`
+longer ramps can end before the final swatch. Passing a valid `positions`
 array switches to ordinary stop sampling, including an array that falls back to
 even spacing.
 

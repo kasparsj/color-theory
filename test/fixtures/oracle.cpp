@@ -54,6 +54,9 @@ int main(int argc, char** argv) {
         {255, 0, 0}, {255, 255, 0}, {17, 170, 118}, {225, 90, 105},
         {254.999969f, 165.749969f, 165.749969f},
         {121.624992f, 121.625f, 121.625f}, {115.249992f, 115.25f, 115.25f},
+        {76, std::nextafter(76.0f, 0.0f), 76},
+        {241.749985f, 241.749985f, 241.75f}, {101.499992f, 101.499992f, 101.5f},
+        {217.249985f, 217.249985f, 217.250015f}, {179.25f, 179.249985f, 179.25f},
         {178, std::nextafter(178.0f, 0.0f), 178},
         {255, std::nextafter(255.0f, 0.0f), 255},
     };
@@ -122,6 +125,12 @@ int main(int argc, char** argv) {
     const std::vector<TestColor> lchOppositeReversed{lchOpposite.rbegin(), lchOpposite.rend()};
     const std::vector<TestColor> lchNearOpposite{{255, 0, 5}, {0, 223.59259f, 255}};
     const std::vector<TestColor> lchAngleRounding{{255, 0, 45}, {0, 232.393692f, 255}};
+    const std::vector<TestColor> lchPowerRounding{
+        {146.72316f, 128.560791f, 200.869522f}, {174.901321f, 249.301346f, 64.679451f},
+    };
+    const std::vector<TestColor> lchLabRounding{
+        {108.34803f, 187.990051f, 28.2050533f}, {53.1532707f, 17.7441006f, 249.049927f},
+    };
     const std::vector<TestColor> lchNeutralOpposite{{188, 188, 188}, {160, 208, 8}};
     const std::vector<TestColor> almostNeutral{{11, std::nextafter(11.0f, 0.0f), 11}, {44, 19, 247}};
     const std::vector<TestColor> singleton{{17, 26, 33}};
@@ -140,7 +149,7 @@ int main(int argc, char** argv) {
         {colors, &outside, 9}, {colors, &wrongStops, 9}, {colors, &unsorted, 1},
         {opposite, nullptr, 5}, {opposite, &narrow, 3},
         {lchOpposite, nullptr, 5}, {lchOppositeReversed, nullptr, 5}, {lchNearOpposite, nullptr, 5},
-        {lchAngleRounding, nullptr, 5},
+        {lchAngleRounding, nullptr, 5}, {lchPowerRounding, nullptr, 5}, {lchLabRounding, nullptr, 5},
         {lchNeutralOpposite, nullptr, 5},
         {almostOpposite, nullptr, 5}, {almostNeutral, nullptr, 5}, {singleton, nullptr, 3},
         {empty, nullptr, 3}, {colors, nullptr, 0},

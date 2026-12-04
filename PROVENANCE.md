@@ -49,12 +49,14 @@ as a dependency.
 The MIT notice applies to this implementation. The Lab conversion uses
 quadratic seed coefficients from Newlib's BSD-3-Clause cube-root routine in an
 independently written scalar Halley calculation. Hue conversion uses SunPro's
-float arctangent coefficients and argument reduction. [LICENSE](LICENSE)
+float arctangent coefficients and argument reduction. The sRGB power uses
+Arm Optimized Routines' approximation under its MIT option. [LICENSE](LICENSE)
 includes the MIT, BSD-3-Clause, and SunPro notices. The evidence leaves rights to directly translate the historical
 palette source unresolved.
 [Newlib cube-root coefficients and notice](https://sources.debian.org/src/newlib/3.3.0-1/newlib/libm/machine/spu/headers/cbrtf.h),
 [SunPro arctangent](https://chromium.googlesource.com/native_client/nacl-newlib/+/master-backup/newlib/libm/math/sf_atan.c),
-[SunPro quadrant reduction](https://chromium.googlesource.com/native_client/nacl-newlib/+/master-backup/newlib/libm/math/ef_atan2.c)
+[SunPro quadrant reduction](https://chromium.googlesource.com/native_client/nacl-newlib/+/master-backup/newlib/libm/math/ef_atan2.c),
+[Arm power approximation and license](https://github.com/ARM-software/optimized-routines/blob/189dfefe37d54c5b9d2a8bb2039091a638c691e1/math/powf.c)
 
 ## Reproduce the reference
 
@@ -73,15 +75,18 @@ individually and reports the case and channel if a comparison fails.
 
 All fixtures use an absolute tolerance of 0.003 per RGB channel. CIELCh rounds
 the hue and directional distances to float32 before comparing the two possible
-arcs. A half-turn tie uses the decreasing arc. The Lab cube root and hue
-conversion use explicit rounding to reproduce the pinned Linux C++ oracle. Other C++ math
+arcs. A half-turn tie uses the decreasing arc. The sRGB power, Lab cube root, and
+hue conversion use explicit rounding to reproduce the pinned Linux C++ oracle. Other C++ math
 libraries may round differently, and tiny differences can affect the arc
 selected for colors nearly 180 degrees apart.
 
 A separate sweep of 8,192 midpoint pairs measured a maximum CIELCh channel
 difference below 0.00056. A targeted sweep of 60,490 gray-to-color midpoint
 pairs near a half-turn measured a maximum below 0.0013 on the same host.
-A sweep of 6,800 saturated pairs near a half-turn stayed within 0.00055.
+A sweep of 6,800 saturated pairs near a half-turn stayed within 0.00055,
+and 80,000 randomized pairs near a half-turn stayed within 0.00122.
+A sweep of 441,072 HSB and CIELCh ramps through generated, nearly neutral
+palettes stayed within 0.00068.
 For duplicate gradient stops, the TypeScript port preserves the input order.
 It also computes stop spans in double precision when their difference would
 overflow float32.
