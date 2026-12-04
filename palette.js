@@ -3,8 +3,11 @@ import { generatePalette, samplePalette } from './dist/index.js'
 const baseInput = document.querySelector('#base')
 const ruleInput = document.querySelector('#rule')
 const spaceInput = document.querySelector('#space')
+const countInput = document.querySelector('#gradient-count')
 const swatches = document.querySelector('#swatches')
 const gradient = document.querySelector('#gradient')
+
+let gradientCount = countInput.valueAsNumber
 
 function hexColor(rgb) {
   return '#' + rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')
@@ -27,7 +30,7 @@ function render() {
   })
 
   swatches.replaceChildren(...items)
-  const ramp = samplePalette(base, rule, 96, { space }).map(hexColor)
+  const ramp = samplePalette(base, rule, gradientCount, { space }).map(hexColor)
   gradient.style.backgroundImage = `linear-gradient(90deg, ${ramp.join(', ')})`
   gradient.setAttribute('aria-label', `${rule} gradient in ${spaceInput.selectedOptions[0].textContent}`)
 }
@@ -35,4 +38,12 @@ function render() {
 baseInput.addEventListener('input', render)
 ruleInput.addEventListener('change', render)
 spaceInput.addEventListener('change', render)
+countInput.addEventListener('input', () => {
+  if (!countInput.validity.valid) return
+  gradientCount = countInput.valueAsNumber
+  render()
+})
+countInput.addEventListener('blur', () => {
+  if (!countInput.validity.valid) countInput.value = String(gradientCount)
+})
 render()
