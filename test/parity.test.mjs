@@ -5,16 +5,15 @@ import { generatePalette, samplePalette, sampleRamp } from '../dist/index.js'
 
 const oracle = JSON.parse(readFileSync(new URL('./fixtures/oracle.json', import.meta.url), 'utf8'))
 const tolerance = 0.003
-const lchSchemeTolerance = 0.05
 
-function compare(actual, expected, description, channelTolerance = tolerance) {
+function compare(actual, expected, description) {
   assert.equal(actual.length, expected.length, description)
   for (const [index, color] of actual.entries()) {
     assert.equal(color.length, 3, description)
     for (const [channel, value] of color.entries()) {
       const reference = expected[index][channel]
       assert.ok(value >= 0 && value <= 255, `${description}, sample ${index}, channel ${channel} outside RGB range`)
-      assert.ok(Math.abs(value - reference) <= channelTolerance,
+      assert.ok(Math.abs(value - reference) <= tolerance,
         `${description}, sample ${index}, channel ${channel}: ${value} vs ${reference}`)
     }
   }
@@ -29,8 +28,7 @@ test('default swatches agree with the C++ reference', () => {
 test('scheme ramps agree in RGB, HSB, and CIELCh', () => {
   for (const { rule, base, ramps } of oracle.palettes) {
     for (const [space, expected] of Object.entries(ramps)) {
-      compare(samplePalette(base, rule, expected.length, { space }), expected,
-        `${rule} ${base} ${space}`, space === 'lch' ? lchSchemeTolerance : tolerance)
+      compare(samplePalette(base, rule, expected.length, { space }), expected, `${rule} ${base} ${space}`)
     }
   }
 })
@@ -68,4 +66,10 @@ test('public input validation rejects unsupported values', () => {
 test('hue wrap remains in range for inputs immediately below red', () => {
   compare(generatePalette([255, 0, 1e-30], 'Triad'), generatePalette([255, 0, 0], 'Triad'),
     'Triad just below red')
+})
+
+test('a finite stop span beyond the float32 range still interpolates', () => {
+  const ramp = sampleRamp([[0, 0, 0], [255, 255, 255]], 3, { space: 'rgb', positions: [-3e38, 3e38] })
+  compare(ramp, [[127.5, 127.5, 127.5], [127.5, 127.5, 127.5], [127.5, 127.5, 127.5]],
+    'wide finite stop span')
 })

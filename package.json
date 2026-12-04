@@ -2,7 +2,7 @@
   "name": "color-theory",
   "version": "0.1.0",
   "description": "Generate color palettes and sample color ramps in TypeScript.",
-  "license": "MIT",
+  "license": "(MIT AND BSD-3-Clause AND SunPro)",
   "type": "module",
   "types": "./dist/index.d.ts",
   "exports": {

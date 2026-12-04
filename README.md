@@ -57,8 +57,9 @@ clamps its output to sRGB channel limits.
 
 The ramp uses evenly spaced stops by default. A `positions` array with one
 value per swatch sets the stop locations. Entries are paired with the colors
-before sorting. Equal positions keep input order. Samples span 0 to 1 and
-extend the first and last colors when the stops lie inside that interval.
+before sorting. The TypeScript port keeps equal positions in input order.
+Samples span 0 to 1 and extend the first and last colors when the stops lie
+inside that interval.
 A different number of positions falls back to even spacing.
 
 An empty swatch list or a nonpositive integral step count gives an empty ramp.

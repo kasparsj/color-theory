@@ -54,10 +54,13 @@ export function interpolate(
     while (stops[right].position < position) right++
     const from = stops[right - 1]
     const to = stops[right]
-    const distance = float(to.position - from.position)
+    const span = to.position - from.position
+    const distance = float(span)
     if (distance < floatEpsilon) return to.color
 
-    const amount = float(float(position - from.position) / distance)
+    const offset = position - from.position
+    // Two finite float32 stops can span more than float32 can represent.
+    const amount = Number.isFinite(distance) ? float(float(offset) / distance) : float(offset / span)
     return blend(from.color, to.color, amount, space)
   })
 }

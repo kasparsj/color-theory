@@ -46,9 +46,15 @@ as a dependency.
 [sRGB math](https://www.w3.org/Graphics/Color/sRGB.html),
 [Lab and LCH definitions](https://www.w3.org/TR/2024/CRD-css-color-4-20240213/#lab-colors)
 
-The MIT notice applies to this implementation. The evidence supports testing
-against the pinned C++ behavior and does not resolve rights to directly
-translate the shared source or republish any of the historical libraries.
+The MIT notice applies to this implementation. The Lab conversion uses
+quadratic seed coefficients from Newlib's BSD-3-Clause cube-root routine in an
+independently written scalar Halley calculation. Hue conversion uses SunPro's
+float arctangent coefficients and argument reduction. [LICENSE](LICENSE)
+includes the MIT, BSD-3-Clause, and SunPro notices. The evidence leaves rights to directly translate the historical
+palette source unresolved.
+[Newlib cube-root coefficients and notice](https://sources.debian.org/src/newlib/3.3.0-1/newlib/libm/machine/spu/headers/cbrtf.h),
+[SunPro arctangent](https://chromium.googlesource.com/native_client/nacl-newlib/+/master-backup/newlib/libm/math/sf_atan.c),
+[SunPro quadrant reduction](https://chromium.googlesource.com/native_client/nacl-newlib/+/master-backup/newlib/libm/math/ef_atan2.c)
 
 ## Reproduce the reference
 
@@ -65,11 +71,17 @@ the 0–255 scale with nine significant digits, enough to round-trip C++ float
 values. Generation was verified with GCC 13.3.0. The suite compares channels
 individually and reports the case and channel if a comparison fails.
 
-RGB, HSB, and standalone ramp fixtures use a tolerance of 0.003 per channel.
-Scheme-wide CIELCh fixtures use 0.05 per channel to allow differences in the
-hue of nearly neutral swatches. CIELCh uses JavaScript's `Math.cbrt`. A
-last-bit difference from the C++ platform's `cbrtf` can shift the CIELCh hue
-of a color with very little chroma. In a separate sweep of 8,192 midpoint
-pairs, the maximum difference was below 0.001 across 6,144 ordinary pairs and
-below 0.68 across 2,048 exact-gray and one-float-step-from-gray pairs. Results
-can vary with the C++ math library.
+All fixtures use an absolute tolerance of 0.003 per RGB channel. CIELCh rounds
+the hue and directional distances to float32 before comparing the two possible
+arcs. A half-turn tie uses the decreasing arc. The Lab cube root and hue
+conversion use explicit rounding to reproduce the pinned Linux C++ oracle. Other C++ math
+libraries may round differently, and tiny differences can affect the arc
+selected for colors nearly 180 degrees apart.
+
+A separate sweep of 8,192 midpoint pairs measured a maximum CIELCh channel
+difference below 0.00056. A targeted sweep of 60,490 gray-to-color midpoint
+pairs near a half-turn measured a maximum below 0.0013 on the same host.
+A sweep of 6,800 saturated pairs near a half-turn stayed within 0.00055.
+For duplicate gradient stops, the TypeScript port preserves the input order.
+It also computes stop spans in double precision when their difference would
+overflow float32.

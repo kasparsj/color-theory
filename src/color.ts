@@ -42,19 +42,13 @@ export function toHsb(color: RGB): Triple {
 }
 
 export function fromHsb(hue: number, saturation: number, brightness: number): RGB {
-  const [red, green, blue] = fromHsbIntermediate(hue, saturation, brightness)
-  return [float(red), float(green), float(blue)]
-}
-
-export function fromHsbIntermediate(hue: number, saturation: number, brightness: number): RGB {
-  const sector = wrapDegrees(hue) / 60
+  const sector = float(float(wrapDegrees(hue) / 360) * 6)
   const value = float(clampUnit(brightness))
   const sat = float(clampUnit(saturation))
-  // Keep the normalized float32 channels intact between palette edits.
-  const base = float(value * float(1 - sat)) * 255
-  const high = value * 255
+  const base = float(float(value * float(1 - sat)) * 255)
+  const high = float(value * 255)
   const middleWeight = float(sat * Math.abs(sector % 2 - 1))
-  const middle = float(value * float(1 - middleWeight)) * 255
+  const middle = float(float(value * float(1 - middleWeight)) * 255)
 
   switch (Math.floor(sector)) {
     case 0: return [high, middle, base]
@@ -68,7 +62,7 @@ export function fromHsbIntermediate(hue: number, saturation: number, brightness:
 
 function linearPercent(channel: number): number {
   const value = float(float(channel) / 255)
-  if (value <= 0.04045) return float(float(value / 12.92) * 100)
+  if (value <= float(0.04045)) return float(float(value / float(12.92)) * 100)
   const base = float(float(value + float(0.055)) / float(1.055))
   return float(float(base ** float(2.4)) * 100)
 }
@@ -78,10 +72,19 @@ function rgbFromLinear(value: number): number {
   return clampUnit(encoded) * 255
 }
 
+function cubeRoot32(value: number): number {
+  const exponent = Math.floor(Math.log2(value)) + 1
+  const fraction = value / 2 ** exponent
+  // Quadratic seed coefficients from Newlib. See LICENSE for the BSD notice.
+  const estimate = float(0.492659620528969547 + fraction * (0.697570460207922770 - 0.191502161678719066 * fraction))
+  const cube = float(float(estimate * estimate) * estimate)
+  // One Halley update with a float32 cube reproduces the reference rounding.
+  const root = estimate * (cube + 2 * fraction) / (2 * cube + fraction)
+  return float(root * 2 ** (exponent / 3))
+}
+
 function labCurve(value: number): number {
-  // The host C++ cube root can differ from Math.cbrt by a float32 ULP.
-  // This affects the hue most when the Lab a and b components are near zero.
-  if (value > LAB_THRESHOLD) return float(Math.cbrt(value))
+  if (value > float(LAB_THRESHOLD)) return cubeRoot32(value)
   return float(float(float(LAB_SLOPE) * value) + float(LAB_OFFSET))
 }
 
@@ -97,6 +100,46 @@ function xyzChannel(red: number, green: number, blue: number, weights: Triple): 
   return float(float(r + g) + b)
 }
 
+// SunPro's float arctangent coefficients and reduction ranges. See LICENSE.
+const atanEven = [0.33333334327, 0.14285714924, 0.090908870101, 0.066610731184, 0.049768779427, 0.016285819933].map(float)
+const atanOdd = [-0.20000000298, -0.11111110449, -0.076918758452, -0.058335702866, -0.036531571299].map(float)
+const atanHigh = [0, 0.46364760399, 0.78539812565, 0.98279368877, 1.5707962513].map(float)
+const atanLow = [0, 5.0121582440e-9, 3.7748947079e-8, 3.4473217170e-8, 7.5497894159e-8].map(float)
+const atanCenters = [0, 0.5, 1, 1.5]
+const atanBounds = [0.4375, 0.6875, 1.1875, 2.4375, Infinity]
+const piHigh = float(Math.PI)
+const piLow = float(Math.PI - piHigh)
+
+function polynomial32(coefficients: readonly number[], term: number): number {
+  let sum = coefficients[coefficients.length - 1]
+  for (let i = coefficients.length - 2; i >= 0; i--) {
+    sum = float(coefficients[i] + float(term * sum))
+  }
+  return sum
+}
+
+function positiveAtan32(ratio: number): number {
+  if (ratio >= 2 ** 25) return float(Math.PI / 2)
+
+  const range = atanBounds.findIndex(bound => ratio < bound)
+  const center = atanCenters[range]
+  const reduced = range === atanCenters.length ? float(-1 / ratio)
+    : float(float(ratio - center) / float(1 + float(center * ratio)))
+  const square = float(reduced * reduced)
+  const fourth = float(square * square)
+  const even = float(square * polynomial32(atanEven, fourth))
+  const odd = float(fourth * polynomial32(atanOdd, fourth))
+  const correction = float(reduced * float(even + odd))
+  return float(atanHigh[range] - float(float(correction - atanLow[range]) - reduced))
+}
+
+function atan2Float(y: number, x: number): number {
+  if (x === 0 || y === 0) return float(Math.atan2(y, x))
+  const angle = positiveAtan32(Math.abs(float(y / x)))
+  const unsigned = x > 0 ? angle : float(piHigh - float(angle - piLow))
+  return y < 0 ? -unsigned : unsigned
+}
+
 function toLch(color: RGB): Triple {
   const red = linearPercent(color[0])
   const green = linearPercent(color[1])
@@ -104,9 +147,13 @@ function toLch(color: RGB): Triple {
   const x = labCurve(float(xyzChannel(red, green, blue, [0.4124, 0.3576, 0.1805]) / float(WHITE_X)))
   const y = labCurve(float(xyzChannel(red, green, blue, [0.2126, 0.7152, 0.0722]) / WHITE_Y))
   const z = labCurve(float(xyzChannel(red, green, blue, [0.0193, 0.1192, 0.9505]) / float(WHITE_Z)))
-  const a = 500 * (x - y)
-  const b = 200 * (y - z)
-  return [float(float(116 * y) - 16), Math.hypot(a, b), wrapDegrees(Math.atan2(b, a) / RADIANS_PER_DEGREE)]
+  const a = float(500 * (x - y))
+  const b = float(200 * (y - z))
+  const angle = float(atan2Float(b, a) * (180 / Math.PI))
+  const hue = angle < 0 ? float(angle + 360) : angle
+  const lightness = float(float(116 * y) - 16)
+  const chroma = float(Math.sqrt(float(float(a * a) + float(b * b))))
+  return [lightness, chroma, hue]
 }
 
 function fromLch(lightness: number, chroma: number, hue: number): RGB {
@@ -128,19 +175,19 @@ function lerp(from: number, to: number, amount: number): number {
   return from + (to - from) * amount
 }
 
-function lerpHue(from: number, to: number, amount: number): number {
-  const distance = wrapDegrees(to - from + 180) - 180
-  return from + distance * amount
+function lerpHue(from: number, to: number, amount: number, turn: number): number {
+  // Compare both distances at the reference precision, including a half-turn tie.
+  const increasing = from <= to ? float(to - from) : float(float(turn - from) + to)
+  const decreasing = from <= to ? float(float(turn - to) + from) : float(from - to)
+  const distance = increasing < decreasing ? increasing : -decreasing
+  return float(from + float(distance * amount))
 }
 
 function lerpHsbHue(from: number, to: number, amount: number): number {
   // The HSB channel stores one turn on the same float32 scale as RGB.
   const start = float(float(from / 360) * 255)
   const end = float(float(to / 360) * 255)
-  const increasing = start <= end ? float(end - start) : float(float(255 - start) + end)
-  const decreasing = start <= end ? float(float(255 - end) + start) : float(start - end)
-  const distance = increasing < decreasing ? increasing : -decreasing
-  return (start + distance * amount) * (360 / 255)
+  return lerpHue(start, end, amount, 255) * (360 / 255)
 }
 
 export function blend(a: RGB, b: RGB, amount: number, space: ColorSpace): RGB {
@@ -162,7 +209,7 @@ export function blend(a: RGB, b: RGB, amount: number, space: ColorSpace): RGB {
       return fromLch(
         lerp(lightnessA, lightnessB, amount),
         lerp(chromaA, chromaB, amount),
-        lerpHue(hueA, hueB, amount),
+        wrapDegrees(lerpHue(hueA, hueB, amount, 360)),
       )
     }
   }

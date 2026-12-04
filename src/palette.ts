@@ -1,4 +1,4 @@
-import { clampUnit, fromHsb, fromHsbIntermediate, toHsb, wrapDegrees, type RGB } from './color.js'
+import { fromHsb, toHsb, wrapDegrees, type RGB } from './color.js'
 import { wheelSamples } from './wheel-samples.js'
 
 export type Rule = 'Analogous' | 'Complementary' | 'SplitComplementary' | 'Triad'
@@ -34,33 +34,36 @@ function analogous(base: RGB): RGB[] {
 }
 
 function contrastingBrightness(brightness: number, threshold: number): number {
-  return Math.fround(brightness) > Math.fround(threshold)
+  const adjusted = Math.fround(brightness) > Math.fround(threshold)
     ? 0.1 + 0.25 * brightness
     : 1 - 0.25 * brightness
+  return Math.fround(Math.fround(adjusted) * 255) / 255
 }
 
 function tone(hue: number, saturation: number, brightness: number, newSaturation: number): RGB {
-  const adjusted = fromHsbIntermediate(hue, saturation, brightness)
+  const adjusted = fromHsb(hue, saturation, brightness)
   // The brightness change can make a nearly neutral color lose its hue.
   const [adjustedHue, , adjustedBrightness] = toHsb(adjusted)
   return fromHsb(adjustedHue, newSaturation, adjustedBrightness)
 }
 
 function supportingColor(color: RGB, saturationScale: number): RGB {
-  const [hue, saturation, brightness] = toHsb(color)
-  return tone(hue, saturation, brightness + 0.3, 0.1 + saturationScale * saturation)
+  const [hue, saturation] = toHsb(color)
+  const brightness = Math.fround(Math.max(...color) + 0.3 * 255) / 255
+  return tone(hue, saturation, brightness, 0.1 + saturationScale * saturation)
 }
 
 function complementary(base: RGB): RGB[] {
   const [hue, saturation, brightness] = toHsb(base)
   const oppositeHue = rotateHue(hue, 180)
+  const opposite = fromHsb(oppositeHue, saturation, brightness)
   return [
     [...base],
     fromHsb(hue, saturation, contrastingBrightness(brightness, 0.4)),
     supportingColor(base, 0.3),
     fromHsb(oppositeHue, saturation, contrastingBrightness(brightness, 0.3)),
-    fromHsb(oppositeHue, saturation, brightness),
-    supportingColor(fromHsbIntermediate(oppositeHue, saturation, brightness), 0.25),
+    opposite,
+    supportingColor(opposite, 0.25),
   ]
 }
 
@@ -98,49 +101,49 @@ function transferTone(value: number, subtract: number, boundary: number, add: nu
   return reduced < Math.fround(boundary) ? Math.fround(channel + Math.fround(add)) : reduced
 }
 
+function transferBrightness(value: number, subtract: number, boundary: number, add: number): number {
+  // Store the new brightness at the RGB scale before converting it back to HSB.
+  return Math.fround(transferTone(value, subtract, boundary, add) * 255) / 255
+}
+
 function compound(base: RGB, direction: 1 | -1): RGB[] {
   const [hue, saturation, brightness] = toHsb(base)
   const rotated = (angle: number) => {
     const rotatedHue = rotateHue(hue, direction * angle)
-    return toHsb(fromHsbIntermediate(rotatedHue, saturation, brightness))
+    return toHsb(fromHsb(rotatedHue, saturation, brightness))
   }
-  const [firstHue, firstSaturation, firstBrightness] = rotated(30)
-  const [secondHue, secondSaturation, secondBrightness] = rotated(160)
-  const [thirdHue, thirdSaturation, thirdBrightness] = rotated(150)
-  const finalSaturation = transferTone(thirdSaturation, 0.1, 0.8, 0.1)
+  const [firstHue, firstSaturation] = rotated(30)
+  const [secondHue, secondSaturation] = rotated(160)
+  const [thirdHue, thirdSaturation] = rotated(150)
+  // Select the tone branches from the base color before rotation rounds its channels.
+  const finalSaturation = transferTone(saturation, 0.1, 0.8, 0.1)
   return [
     [...base],
-    fromHsb(firstHue, firstSaturation, transferTone(firstBrightness, 0.25, 0.6, 0.25)),
+    fromHsb(firstHue, firstSaturation, transferBrightness(brightness, 0.25, 0.6, 0.25)),
     tone(
-      firstHue, firstSaturation, transferTone(firstBrightness, 0.4, 0.1, 0.4),
-      transferTone(firstSaturation, 0.4, 0.2, 0.4),
+      firstHue, firstSaturation, transferBrightness(brightness, 0.4, 0.1, 0.4),
+      transferTone(saturation, 0.4, 0.2, 0.4),
     ),
     tone(
-      secondHue, secondSaturation, Math.max(0.2, secondBrightness),
-      transferTone(secondSaturation, 0.25, 0.1, 0.25),
+      secondHue, secondSaturation, Math.max(0.2, brightness),
+      transferTone(saturation, 0.25, 0.1, 0.25),
     ),
-    tone(thirdHue, thirdSaturation, transferTone(thirdBrightness, 0.3, 0.6, 0.3), finalSaturation),
-    tone(thirdHue, thirdSaturation, transferTone(thirdBrightness, 0.4, 0.2, 0.4), finalSaturation),
+    tone(thirdHue, thirdSaturation, transferBrightness(brightness, 0.3, 0.6, 0.3), finalSaturation),
+    tone(thirdHue, thirdSaturation, transferBrightness(brightness, 0.4, 0.2, 0.4), finalSaturation),
   ]
 }
 
 function monochrome(base: RGB): RGB[] {
   const [hue, saturation, brightness] = toHsb(base)
-  const shade = transferTone(brightness, 0.5, 0.2, 0.3)
+  const shade = transferBrightness(brightness, 0.5, 0.2, 0.3)
   const maximum = Math.max(...base)
-  const peak = clampUnit(shade) * 255
-  // Scale the original channels so a nearly neutral endpoint retains its hue.
-  const last: RGB = maximum === 0 ? fromHsb(0, 0, shade) : [
-    Math.fround(base[0] / maximum * peak),
-    Math.fround(base[1] / maximum * peak),
-    Math.fround(base[2] / maximum * peak),
-  ]
+  const tint = Math.max(51, Math.fround(maximum + Math.fround(0.2 * Math.fround(255 - maximum)))) / 255
   return [
     [...base],
     tone(hue, saturation, shade, transferTone(saturation, 0.3, 0.1, 0.2)),
     fromHsb(hue, saturation, transferTone(brightness, 0.2, 0.2, 0.6)),
-    tone(hue, saturation, Math.max(0.2, brightness + 0.2 * (1 - brightness)), transferTone(saturation, 0.3, 0.1, 0.3)),
-    last,
+    tone(hue, saturation, tint, transferTone(saturation, 0.3, 0.1, 0.3)),
+    fromHsb(hue, saturation, shade),
   ]
 }
 
