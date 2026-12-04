@@ -1,9 +1,9 @@
 import type { RGB } from './color.js'
-import { palette, type Rule } from './palette.js'
+import { palette, type Rule, type RuleConfig } from './palette.js'
 import { checkSteps, interpolate, interpolateComplementary, readOptions, type RampOptions } from './ramp.js'
 
 export type { ColorSpace, RGB } from './color.js'
-export type { Rule } from './palette.js'
+export type { Rule, RuleConfig } from './palette.js'
 export type { RampOptions } from './ramp.js'
 
 function readColor(color: RGB): RGB {
@@ -15,13 +15,13 @@ function readColor(color: RGB): RGB {
   return [Math.fround(color[0]), Math.fround(color[1]), Math.fround(color[2])]
 }
 
-/** Generate the default swatches for a color harmony. */
-export function generatePalette(base: RGB, rule: Rule): RGB[] {
+/** Generate swatches for a color harmony. */
+export function generatePalette(base: RGB, rule: Rule | RuleConfig): RGB[] {
   return palette(readColor(base), rule)
 }
 
 /** Sample a color harmony using its reference interpolation behavior. */
-export function samplePalette(base: RGB, rule: Rule, steps: number, options: RampOptions = {}): RGB[] {
+export function samplePalette(base: RGB, rule: Rule | RuleConfig, steps: number, options: RampOptions = {}): RGB[] {
   checkSteps(steps)
   const space = readOptions(options)
   const colors = generatePalette(base, rule)
