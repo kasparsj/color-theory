@@ -14,14 +14,9 @@ JavaScript and TypeScript declarations and has zero runtime dependencies.
 
 ## Use
 
-The package is unpublished. Build and install a tarball from this checkout.
-
 ```sh
-npm ci
-npm pack
+npm install color-theory
 ```
-
-In your project, run `npm install /path/to/color-theory-0.1.0.tgz`.
 
 ```js
 import { generatePalette, samplePalette, sampleRamp } from 'color-theory'
