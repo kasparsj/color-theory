@@ -1,6 +1,8 @@
 # Color Theory
 
-`color-theory` is a TypeScript port of the C++ palette library [ofxColorTheory](https://github.com/kasparsj/ofxColorTheory).
+`color-theory` is a TypeScript port of the C++ palette library
+[ofxColorTheory](https://github.com/kasparsj/ofxColorTheory). It ships ESM
+JavaScript and TypeScript declarations and has zero runtime dependencies.
 
 ## What it does
 
@@ -8,19 +10,98 @@
 - Sample a color ramp from a generated palette or from your own swatches.
 - Interpolate in RGB, HSB (hue, saturation, brightness), or CIELCh (lightness, chroma, hue).
 
-## Usage preview
+## Use
 
-The TypeScript port is in development. The example uses the API planned for the npm release.
+The package is unpublished. Build and install a tarball from this checkout.
 
-```ts
-import { generatePalette, samplePalette } from 'color-theory'
-
-const swatches = generatePalette([255, 128, 0], 'Triad')
-const ramp = samplePalette([255, 128, 0], 'Triad', 64, { space: 'lch' })
+```sh
+npm ci
+npm pack
 ```
 
-Colors are RGB tuples with channels from 0 to 255. `samplePalette` takes the number of samples to generate.
+In your project, run `npm install /path/to/color-theory-0.1.0.tgz`.
+
+```js
+import { generatePalette, samplePalette, sampleRamp } from 'color-theory'
+
+const swatches = generatePalette([240, 120, 30], 'Triad')
+const ramp = samplePalette([240, 120, 30], 'Triad', 24, { space: 'hsb' })
+const custom = sampleRamp(swatches, 24, { space: 'rgb', positions: [0.1, 0.6, 0.9] })
+```
+
+RGB colors are three-element tuples of finite numbers in the range 0–255.
+Channels can be fractional. Round them when you need 8-bit integers. TypeScript
+exports `RGB`, `Rule`, `ColorSpace`, and `RampOptions`.
+
+| Rule | Swatches | Base appears first |
+| --- | ---: | --- |
+| `Analogous` | 4 | No |
+| `Complementary` | 6 | Yes |
+| `SplitComplementary` | 3 | Yes |
+| `Compound` | 6 | Yes |
+| `FlippedCompound` | 6 | Yes |
+| `Monochrome` | 5 | Yes |
+| `Tetrad` | 4 | Yes |
+| `Triad` | 3 | Yes |
+
+- `generatePalette(base, rule)` returns the named rule's default swatches.
+  Triad uses ±90° on the RYB wheel and adds 10 percentage points of brightness
+  to both generated swatches, capped at full brightness.
+- `samplePalette(base, rule, steps, options?)` samples the generated swatches
+  with the rule's reference interpolation.
+- `sampleRamp(colors, steps, options?)` samples your own swatches.
+
+Both sampling functions default to `space: 'lch'`. HSB and CIELCh interpolate
+hue along the shortest arc. CIELCh uses the C++ reference's D65 white point and
+clamps its output to sRGB channel limits.
+
+The ramp uses evenly spaced stops by default. A `positions` array with one
+value per swatch sets the stop locations. Each value must stay finite after
+float32 rounding. Entries are paired with the colors before sorting. The TypeScript port keeps equal positions in input order.
+Samples span 0 to 1 and extend the first and last colors when the stops lie
+inside that interval.
+A different number of positions falls back to even spacing.
+
+An empty swatch list or a nonpositive integral step count gives an empty ramp.
+For one step, a ramp returns the first color in stop order. A singleton swatch
+fills the ramp. Unsupported rule or color-space names, invalid RGB channels,
+nonfinite positions, and invalid step counts throw `RangeError`.
+
+Without a `positions` array, Complementary in CIELCh uses its reference sample
+allocation. It samples within the primary and opposite groups, with an abrupt
+transition between them. Short ramps take the first swatches in order and some
+longer ramps can end before the final swatch. Passing a valid `positions`
+array switches to ordinary stop sampling, including an array that falls back to
+even spacing.
 
 ## Source
 
-The port uses the plain C++ implementation at [`87ae0e5`](https://github.com/kasparsj/ofxColorTheory/tree/87ae0e59f98b340be96f923facfa72d10cb53396) as its reference. The original library is by Kaspars Jaudzems and is [MIT-licensed](https://github.com/kasparsj/ofxColorTheory/blob/87ae0e59f98b340be96f923facfa72d10cb53396/LICENSE).
+The port uses the plain C++ implementation at
+[`87ae0e5`](https://github.com/kasparsj/ofxColorTheory/tree/87ae0e59f98b340be96f923facfa72d10cb53396)
+as its reference. The original library is by Kaspars Jaudzems and is
+[MIT-licensed](https://github.com/kasparsj/ofxColorTheory/blob/87ae0e59f98b340be96f923facfa72d10cb53396/LICENSE).
+The TypeScript API exposes the eight named rules at their reference defaults.
+See [source and provenance](PROVENANCE.md) for how the fixtures were produced
+and the numerical tolerance.
+
+## Browser example
+
+```sh
+npm ci
+npm run build
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the palette explorer](http://127.0.0.1:8000/examples/browser/) to change the
+base color, rule, and interpolation space. The example runs in the browser
+using the built ESM files.
+
+## Test
+
+```sh
+npm ci
+npm test
+```
+
+The tests use Node's test runner and checked-in C++ reference outputs. See
+[reference generation](PROVENANCE.md#reproduce-the-reference) to regenerate them.
