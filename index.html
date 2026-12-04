@@ -50,16 +50,70 @@
       border-radius: 0.5rem;
       box-shadow: inset 0 0 0 1px #0002;
     }
-    code { display: block; margin-top: 0.45rem; font-size: 0.9rem; }
+    #swatches code { display: block; margin-top: 0.45rem; font-size: 0.9rem; }
     #gradient {
       height: 7rem;
       border-radius: 0.5rem;
       box-shadow: inset 0 0 0 1px #0002;
     }
-    .copy-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-    button { cursor: pointer; }
-    #copy-status { margin: 0.5rem 0; font-size: 0.9rem; }
-    #copy-fallback { box-sizing: border-box; width: 100%; }
+    .code-outputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    .code-block {
+      margin: 0;
+      background: #fff;
+      border: 1px solid #a7a29a;
+      border-radius: 0.5rem;
+    }
+    .code-block:first-child { grid-column: 1 / -1; }
+    .code-block figcaption {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.375rem 0.25rem 0.875rem;
+      background: #efede8;
+      border-bottom: 1px solid #d5d0c8;
+      border-radius: 0.45rem 0.45rem 0 0;
+      font-size: 0.9rem;
+    }
+    .code-label { margin-right: auto; font-weight: 600; }
+    .copy-status { font-size: 0.8rem; }
+    .copy-button {
+      display: grid;
+      position: relative;
+      place-items: center;
+      flex: none;
+      width: 2.75rem;
+      padding: 0;
+      cursor: pointer;
+    }
+    .copy-button:hover { color: #245dae; background: #f3f7fc; }
+    .copy-button::before, .copy-button::after {
+      content: "";
+      position: absolute;
+      width: 0.625rem;
+      height: 0.75rem;
+      border: 1.5px solid currentColor;
+      border-radius: 0.15rem;
+      background: inherit;
+    }
+    .copy-button::before { transform: translate(-2px, -2px); }
+    .copy-button::after { transform: translate(2px, 2px); }
+    .code-block pre {
+      margin: 0;
+      padding: 0.75rem 0.875rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .code-block:first-child pre { max-height: 10.5em; overflow: auto; }
+    @media (max-width: 40rem) {
+      .code-outputs { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
 </head>
 <body>
@@ -97,13 +151,32 @@
     <ul id="swatches" role="list"></ul>
     <h2>Gradient</h2>
     <div id="gradient" role="img"></div>
-    <div class="copy-actions">
-      <button type="button" data-copy="css">Copy gradient CSS</button>
-      <button type="button" data-copy="hex">Copy swatch hex codes</button>
-      <button type="button" data-copy="javascript">Copy npm code</button>
+    <div class="code-outputs">
+      <figure class="code-block">
+        <figcaption>
+          <span class="code-label" id="gradient-css-label">Gradient CSS</span>
+          <span class="copy-status" role="status"></span>
+          <button type="button" class="copy-button" aria-label="Copy gradient CSS" title="Copy gradient CSS" aria-controls="gradient-css"></button>
+        </figcaption>
+        <pre tabindex="0" role="region" aria-labelledby="gradient-css-label"><code id="gradient-css"></code></pre>
+      </figure>
+      <figure class="code-block">
+        <figcaption>
+          <span class="code-label">Swatch hex codes</span>
+          <span class="copy-status" role="status"></span>
+          <button type="button" class="copy-button" aria-label="Copy swatch hex codes" title="Copy swatch hex codes" aria-controls="swatch-hex"></button>
+        </figcaption>
+        <pre tabindex="-1"><code id="swatch-hex"></code></pre>
+      </figure>
+      <figure class="code-block">
+        <figcaption>
+          <span class="code-label">npm code</span>
+          <span class="copy-status" role="status"></span>
+          <button type="button" class="copy-button" aria-label="Copy npm code" title="Copy npm code" aria-controls="npm-code"></button>
+        </figcaption>
+        <pre tabindex="-1"><code id="npm-code"></code></pre>
+      </figure>
     </div>
-    <p id="copy-status" role="status"></p>
-    <textarea id="copy-fallback" aria-label="Text to copy" rows="4" readonly hidden></textarea>
   </main>
 
   <script type="module" src="./palette.js"></script>
