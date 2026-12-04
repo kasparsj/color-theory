@@ -32,10 +32,15 @@
       padding: 0.4rem 0.65rem;
     }
     input[type="color"] { width: 4.5rem; padding: 0.25rem; }
-    .count-control { display: grid; gap: 0.4rem; width: 11rem; }
-    .count-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
-    .count-caption output { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    .range-control { display: grid; gap: 0.4rem; width: 11rem; }
+    .range-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+    .range-caption output { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
     input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color: #245dae; }
+    .rule-controls { align-items: center; margin-top: 1rem; }
+    .rule-controls[hidden] { display: none; }
+    .rule-controls .range-control { width: 12.5rem; }
+    .check-control { display: flex; align-items: center; min-height: 2.75rem; }
+    .check-control input { margin: 0; accent-color: #245dae; }
     :focus-visible { outline: 2px solid #245dae; outline-offset: 3px; }
     ul {
       display: grid;
@@ -139,13 +144,48 @@
           <option value="hsb">HSB</option>
         </select>
       </label>
-      <div class="count-control">
-        <div class="count-caption">
+      <div class="range-control">
+        <div class="range-caption">
           <label for="gradient-count">Gradient colors</label>
           <output id="gradient-count-value" for="gradient-count" aria-hidden="true">96</output>
         </div>
         <input id="gradient-count" type="range" min="2" max="1024" step="1" value="96">
       </div>
+    </div>
+    <div class="controls rule-controls" data-rule-controls="Analogous" role="group" aria-label="Analogous controls" hidden>
+      <div class="range-control">
+        <div class="range-caption">
+          <label for="analogous-angle">Spread angle</label>
+          <output for="analogous-angle" aria-hidden="true">10°</output>
+        </div>
+        <input id="analogous-angle" name="angle" type="range" min="-180" max="180" value="10" data-unit="°">
+      </div>
+      <div class="range-control">
+        <div class="range-caption">
+          <label for="analogous-contrast">Brightness contrast</label>
+          <output for="analogous-contrast" aria-hidden="true">25%</output>
+        </div>
+        <input id="analogous-contrast" name="contrast" type="range" min="0" max="100" value="25" data-unit="%">
+      </div>
+    </div>
+    <div class="controls rule-controls" data-rule-controls="Triad" role="group" aria-label="Triad controls" hidden>
+      <div class="range-control">
+        <div class="range-caption">
+          <label for="triad-angle">Angle</label>
+          <output for="triad-angle" aria-hidden="true">90°</output>
+        </div>
+        <input id="triad-angle" name="angle" type="range" min="-180" max="180" value="90" data-unit="°">
+      </div>
+    </div>
+    <div class="controls rule-controls" data-rule-controls="Tetrad" role="group" aria-label="Tetrad controls" hidden>
+      <div class="range-control">
+        <div class="range-caption">
+          <label for="tetrad-angle">Angle</label>
+          <output for="tetrad-angle" aria-hidden="true">90°</output>
+        </div>
+        <input id="tetrad-angle" name="angle" type="range" min="-180" max="180" value="90" data-unit="°">
+      </div>
+      <label class="check-control"><input name="alt" type="checkbox"> Alternate brightness</label>
     </div>
     <h2>Swatches</h2>
     <ul id="swatches" role="list"></ul>

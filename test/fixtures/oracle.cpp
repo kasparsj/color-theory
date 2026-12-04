@@ -5,6 +5,7 @@
 
 #include <iomanip>
 #include <limits>
+#include <optional>
 #include <string_view>
 
 using namespace ofxColorTheory;
@@ -87,6 +88,62 @@ int main(int argc, char** argv) {
             std::cout << "}}";
         }
     }
+
+    std::cout << "\n  ],\n  \"configuredPalettes\": [";
+    first = true;
+    const auto writeConfigured = [&](const char* rule, const TestColor& base, const auto& scheme,
+                                     std::optional<float> angle, std::optional<float> contrast,
+                                     std::optional<bool> alt, const std::vector<float>* stops) {
+        if (!first) std::cout << ',';
+        first = false;
+        std::cout << "\n    {\"config\":{\"rule\":\"" << rule << '"';
+        if (angle) std::cout << ",\"angle\":" << *angle;
+        if (contrast) std::cout << ",\"contrast\":" << *contrast;
+        if (alt) std::cout << ",\"alt\":" << (*alt ? "true" : "false");
+        std::cout << "},\"base\":";
+        writeColor(base);
+        std::cout << ",\"swatches\":";
+        writeArray(scheme.getColors(), writeColor);
+        std::cout << ",\"positions\":";
+        writeStops(stops);
+        std::cout << ",\"ramps\":{";
+        for (const auto& [space, name] : spaces) {
+            if (space != ColorSpace::Rgb) std::cout << ',';
+            std::cout << '"' << name << "\":";
+            writeArray(scheme.interpolate(17, space, stops), writeColor);
+        }
+        std::cout << "}}";
+    };
+    const auto writeAnalogous = [&](const TestColor& base, std::optional<float> angle, std::optional<float> contrast) {
+        writeConfigured("Analogous", base, Analogous_<TestColor>(base, angle.value_or(10), contrast.value_or(25)),
+                        angle, contrast, {}, nullptr);
+    };
+    const auto writeTriad = [&](const TestColor& base, float angle) {
+        writeConfigured("Triad", base, Triad_<TestColor>(base, angle), angle, {}, {}, nullptr);
+    };
+    const auto writeTetrad = [&](const TestColor& base, std::optional<float> angle, std::optional<bool> alt,
+                                 const std::vector<float>* stops = nullptr) {
+        writeConfigured("Tetrad", base, Tetrad_<TestColor>(base, angle.value_or(90), alt.value_or(false)),
+                        angle, {}, alt, stops);
+    };
+    writeAnalogous(bases[0], 10, 25);
+    writeAnalogous(bases[0], -22.75f, 48.5f);
+    writeAnalogous(bases[1], 0, {});
+    writeAnalogous(bases[11], {}, -35);
+    writeAnalogous(bases[1], 721.25f, 0);
+    writeAnalogous(bases[0], 1e38f, -std::numeric_limits<float>::max());
+    writeTriad(bases[0], 90);
+    writeTriad(bases[1], 37.5f);
+    writeTriad(bases[2], -55.25f);
+    writeTriad(bases[0], 0);
+    writeTriad(bases[0], std::numeric_limits<float>::max());
+    writeTetrad(bases[0], 90, false);
+    writeTetrad(bases[1], -42.125f, false);
+    writeTetrad(bases[1], -42.125f, true);
+    writeTetrad(bases[7], {}, true);
+    writeTetrad(bases[0], 1e38f, true);
+    const std::vector<float> configuredStops{0.25f, 0.1f, 0.5f, 0.75f};
+    writeTetrad(bases[11], 45.25f, true, &configuredStops);
 
     std::cout << "\n  ],\n  \"complementarySteps\": [";
     const TestColor base(180, 40, 60);

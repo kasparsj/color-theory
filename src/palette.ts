@@ -4,6 +4,11 @@ import { wheelSamples } from './wheel-samples.js'
 export type Rule = 'Analogous' | 'Complementary' | 'SplitComplementary' | 'Triad'
   | 'Tetrad' | 'Compound' | 'FlippedCompound' | 'Monochrome'
 
+export type RuleConfig =
+  | { readonly rule: 'Analogous'; readonly angle?: number; readonly contrast?: number; readonly alt?: never }
+  | { readonly rule: 'Triad'; readonly angle?: number; readonly contrast?: never; readonly alt?: never }
+  | { readonly rule: 'Tetrad'; readonly angle?: number; readonly contrast?: never; readonly alt?: boolean }
+
 const wheelStep = 15
 const float = Math.fround
 
@@ -22,7 +27,7 @@ function rotate(color: RGB, degrees: number): RGB {
   const distance = float(float(wheelStep * float(hue - start)) / (end - start))
   const position = float(segment * wheelStep + distance)
   // Rotate in RYB coordinates, then map back through the same measured wheel.
-  const rotated = float(wrapDegrees(float(position + degrees)))
+  const rotated = float(wrapDegrees(float(position + degrees % 360)))
   const target = Math.min(Math.floor(rotated / wheelStep), wheelSamples.length - 2)
   const targetStart = wheelSamples[target]
   const targetSpan = wheelSamples[target + 1] - targetStart
@@ -41,13 +46,14 @@ function withSaturation(color: RGB, saturation: number): RGB {
   return fromHsb(hue, saturation, brightness)
 }
 
-function analogous(base: RGB): RGB[] {
+function analogous(base: RGB, angle = 10, contrast = 25): RGB[] {
   const brightness = float(toHsb(base)[2] / 255)
-  const tones = [[10, 2.2], [20, 1], [-10, -0.5], [-20, 1]] as const
-  return tones.map(([degrees, tone]) => {
+  const contrastFraction = float(contrast / 100)
+  const tones = [[1, 2.2], [2, 1], [-1, -0.5], [-2, 1]] as const
+  return tones.map(([turns, tone]) => {
     const floor = float(float(0.44) - float(float(tone) * float(0.1)))
-    const adjusted = float(brightness - float(float(tone) * 0.25))
-    const color = withBrightness(rotate(base, degrees), scaleChannel(Math.max(adjusted, floor)))
+    const adjusted = float(brightness - float(float(tone) * contrastFraction))
+    const color = withBrightness(rotate(base, float(angle * turns)), scaleChannel(Math.max(adjusted, floor)))
     return withSaturation(color, float(toHsb(color)[1] - scaleChannel(0.05)))
   })
 }
@@ -78,14 +84,20 @@ function brighterRotations(base: RGB, angles: readonly number[]): RGB[] {
   return [base, ...angles.map(angle => withBrightness(rotate(base, angle), brighter))]
 }
 
-function tetrad(base: RGB): RGB[] {
+function triad(base: RGB, angle = 90): RGB[] {
+  return brighterRotations(base, [angle, -angle])
+}
+
+function tetrad(base: RGB, angle = 90, alt = false): RGB[] {
   const brightness = float(toHsb(base)[2] / 255)
-  return [
-    base,
-    withBrightness(rotate(base, 90), scaleChannel(float(brightness + float(brightness < 0.5 ? 0.2 : -0.2)))),
-    withBrightness(rotate(base, 180), scaleChannel(float(brightness + float(brightness > 0.5 ? 0.1 : -0.1)))),
-    withBrightness(rotate(base, 270), scaleChannel(float(brightness + float(0.1)))),
-  ]
+  const towardMidpoint = float((0.5 - brightness) * 2)
+  const adjustments = alt
+    ? [float(0.2) * towardMidpoint, float(0.1) * towardMidpoint, 0.1]
+    : [brightness < 0.5 ? 0.2 : -0.2, brightness > 0.5 ? 0.1 : -0.1, 0.1]
+  return [base, ...adjustments.map((adjustment, index) => {
+    const color = rotate(base, float(angle * (index + 1)))
+    return withBrightness(color, scaleChannel(float(brightness + float(adjustment))))
+  })]
 }
 
 function transferTone(value: number, subtract: number, boundary: number, add: number): number {
@@ -130,12 +142,52 @@ function monochrome(base: RGB): RGB[] {
   ]
 }
 
-export function palette(base: RGB, rule: Rule): RGB[] {
+function checkConfigKeys(config: RuleConfig, ...keys: string[]): void {
+  for (const key of Reflect.ownKeys(config)) {
+    if (typeof key !== 'string' || (key !== 'rule' && !keys.includes(key))) {
+      throw new RangeError(`Unsupported option for the ${config.rule} palette rule: ${String(key)}`)
+    }
+  }
+}
+
+function readFloat(value: number | undefined, name: string, multiplier = 1): number | undefined {
+  if (value === undefined) return undefined
+  if (!Number.isFinite(value)) throw new RangeError(`${name} must be a finite number`)
+  const rounded = float(value)
+  if (!Number.isFinite(float(rounded * multiplier))) {
+    throw new RangeError(`${name} must fit in float32 for this palette rule`)
+  }
+  return rounded
+}
+
+function configuredPalette(base: RGB, config: RuleConfig): RGB[] {
+  if (typeof config !== 'object' || config === null || Array.isArray(config) || !Object.hasOwn(config, 'rule')) {
+    throw new RangeError('Palette configuration must be an object with a rule')
+  }
+  switch (config.rule) {
+    case 'Analogous':
+      checkConfigKeys(config, 'angle', 'contrast')
+      return analogous(base, readFloat(config.angle, 'angle', 2), readFloat(config.contrast, 'contrast'))
+    case 'Triad':
+      checkConfigKeys(config, 'angle')
+      return triad(base, readFloat(config.angle, 'angle'))
+    case 'Tetrad': {
+      checkConfigKeys(config, 'angle', 'alt')
+      const { alt } = config
+      if (alt !== undefined && typeof alt !== 'boolean') throw new RangeError('alt must be a boolean')
+      return tetrad(base, readFloat(config.angle, 'angle', 3), alt)
+    }
+    default: throw new RangeError('Unknown configurable palette rule')
+  }
+}
+
+export function palette(base: RGB, rule: Rule | RuleConfig): RGB[] {
+  if (typeof rule !== 'string') return configuredPalette(base, rule)
   switch (rule) {
     case 'Analogous': return analogous(base)
     case 'Complementary': return complementary(base)
     case 'SplitComplementary': return brighterRotations(base, [150, 210])
-    case 'Triad': return brighterRotations(base, [90, -90])
+    case 'Triad': return triad(base)
     case 'Tetrad': return tetrad(base)
     case 'Compound': return compound(base, 1)
     case 'FlippedCompound': return compound(base, -1)
