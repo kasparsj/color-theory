@@ -4,6 +4,8 @@
 [ofxColorTheory](https://github.com/kasparsj/ofxColorTheory). It ships ESM
 JavaScript and TypeScript declarations and has zero runtime dependencies.
 
+[Try the live color generator](https://kasparsj.github.io/color-theory/).
+
 ## What it does
 
 - Generate a palette from a base color using a harmony rule such as `Triad` or `Complementary`.
@@ -92,9 +94,9 @@ npm run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the palette explorer](http://127.0.0.1:8000/examples/browser/) to change the
-base color, rule, and interpolation space. The example runs in the browser
-using the built ESM files.
+Open [the local color generator](http://127.0.0.1:8000/examples/browser/) to
+change the base color, rule, interpolation space, and number of gradient
+colors. The generator accepts 2 to 1,024 gradient samples and starts at 96.
 
 ## Test
 
