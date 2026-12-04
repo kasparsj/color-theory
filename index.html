@@ -21,7 +21,7 @@
     h2 { font-size: 1.1rem; margin: 2rem 0 0.75rem; }
     .controls { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
     label { display: grid; align-content: start; gap: 0.4rem; font-size: 0.9rem; font-weight: 600; }
-    select, input[type="color"] {
+    select, input[type="color"], button {
       box-sizing: border-box;
       min-height: 2.75rem;
       color: inherit;
@@ -56,6 +56,10 @@
       border-radius: 0.5rem;
       box-shadow: inset 0 0 0 1px #0002;
     }
+    .copy-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    button { cursor: pointer; }
+    #copy-status { margin: 0.5rem 0; font-size: 0.9rem; }
+    #copy-fallback { box-sizing: border-box; width: 100%; }
   </style>
 </head>
 <body>
@@ -93,6 +97,13 @@
     <ul id="swatches" role="list"></ul>
     <h2>Gradient</h2>
     <div id="gradient" role="img"></div>
+    <div class="copy-actions">
+      <button type="button" data-copy="css">Copy gradient CSS</button>
+      <button type="button" data-copy="hex">Copy swatch hex codes</button>
+      <button type="button" data-copy="javascript">Copy npm code</button>
+    </div>
+    <p id="copy-status" role="status"></p>
+    <textarea id="copy-fallback" aria-label="Text to copy" rows="4" readonly hidden></textarea>
   </main>
 
   <script type="module" src="./palette.js"></script>
