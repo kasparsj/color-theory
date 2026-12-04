@@ -94,6 +94,10 @@ change the base color, rule, and interpolation space. The **Gradient colors**
 slider selects 2 to 1,024 solid color bands and starts at 96. The interpolation
 space determines the sampled colors. Each band displays one sample.
 
+Copy the preview as a CSS `background-image` declaration, copy the swatch hex
+codes one per line, or copy npm code that generates the swatches and samples
+the ramp with the current settings.
+
 ## Test
 
 ```sh
