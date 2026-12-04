@@ -7,25 +7,30 @@ Kaspars Jaudzems's 2018 MIT notice, preserved in [LICENSE](LICENSE).
 
 The November 2018 ofxColorTheory source import already contains the 25-point
 RYB wheel and a two-pass rotation routine that matches the structure of the
-2008 Toxiclibs Java implementation. The older Java tree also has recognizable
+November 2008 Toxiclibs Java implementation. The older Java tree also has recognizable
 correspondences in rule recipes. For example, Analogous uses the same four
 angle and contrast factors, and Compound shares the signed hue rotations and
 several brightness and saturation adjustments. Swatch counts and some
 adjustments differ. No Toxiclibs attribution was found in the initial
 ofxColorTheory source import or pinned source and README.
 [Initial ColorUtil.cpp](https://github.com/kasparsj/ofxColorTheory/blob/a5b5da8e296653721345d0c2252a6706c6517578/src/ColorUtil.cpp),
-[2008 Toxiclibs TColor.java](https://github.com/postspectacular/toxiclibs/blob/f800588f7db8880500089fc236ab20e497c7f49d/src.color/toxi/color/TColor.java),
+[November 2008 Toxiclibs Color.java](https://github.com/postspectacular/toxiclibs/blob/ee082adf3af7a2925795208bb38427d18d082a02/src.image/toxi/color/Color.java),
+[December 2008 Toxiclibs TColor.java](https://github.com/postspectacular/toxiclibs/blob/f800588f7db8880500089fc236ab20e497c7f49d/src.color/toxi/color/TColor.java),
 [Analogous strategy](https://github.com/postspectacular/toxiclibs/blob/f800588f7db8880500089fc236ab20e497c7f49d/src.color/toxi/color/theory/AnalogousStrategy.java),
 [Compound strategy](https://github.com/postspectacular/toxiclibs/blob/f800588f7db8880500089fc236ab20e497c7f49d/src.color/toxi/color/theory/CompoundTheoryStrategy.java)
 
 Toxiclibs Java's `TColor.java` carries Karsten Schmidt's copyright and
 LGPL-2.1-or-later terms. Its header credits Tom De Smedt and Frederik De Bleser's
 NodeBox Colors library for inspiration and partial ports within the package.
-NodeBox's Colors page lists GPL. The Toxiclibsjs package history contains the
-same wheel by December 2011 and carries an LGPL notice. The Java history
-establishes that the implementation predates the 2018 C++ import. These
-records leave the origin and license of the shared C++ expression unresolved.
+The Colors download includes a 2007 copyright notice, GPL version 2 license
+text, and the same 25 pairs in its wheel approximation. The Toxiclibsjs January
+2011 import contains the table in a comment. The December 2011 CommonJS tree
+contains the active table and an LGPL notice. The Java and NodeBox records
+predate the 2018 C++ import and leave the rights to translate the shared C++
+expression unresolved.
 [NodeBox Colors](https://www.nodebox.net/code/Colors),
+[NodeBox Colors source archive](https://nodebox.s3.amazonaws.com/code/data/media/colors.zip),
+[January 2011 Toxiclibsjs TColor.js](https://github.com/hapticdata/toxiclibsjs/blob/2637d38863a9eaf75f6e5b60b7ea50bda882e188/color/TColor.js),
 [2011 Toxiclibsjs TColor.js](https://github.com/hapticdata/toxiclibsjs/blob/ab17c0d227aabda803c37bca1963321dda89c0bb/lib/toxi/color/TColor.js),
 [Toxiclibsjs license](https://github.com/hapticdata/toxiclibsjs/blob/ab17c0d227aabda803c37bca1963321dda89c0bb/LICENSE.txt)
 
