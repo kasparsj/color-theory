@@ -1,0 +1,18 @@
+{
+  "name": "color-theory",
+  "version": "0.1.0",
+  "description": "Generate color palettes and sample color ramps in TypeScript.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kasparsj/color-theory.git"
+  },
+  "license": "MIT"
+}
