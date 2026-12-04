@@ -95,8 +95,9 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [the local color generator](http://127.0.0.1:8000/examples/browser/) to
-change the base color, rule, interpolation space, and number of gradient
-colors. The generator accepts 2 to 1,024 gradient samples and starts at 96.
+change the base color, rule, and interpolation space. The **Gradient colors**
+slider selects 2 to 1,024 solid color bands and starts at 96. The interpolation
+space determines the sampled colors. Each band displays one sample.
 
 ## Test
 
