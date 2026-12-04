@@ -4,10 +4,9 @@ const baseInput = document.querySelector('#base')
 const ruleInput = document.querySelector('#rule')
 const spaceInput = document.querySelector('#space')
 const countInput = document.querySelector('#gradient-count')
+const countValue = document.querySelector('#gradient-count-value')
 const swatches = document.querySelector('#swatches')
 const gradient = document.querySelector('#gradient')
-
-let gradientCount = countInput.valueAsNumber
 
 function hexColor(rgb) {
   return '#' + rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')
@@ -30,20 +29,20 @@ function render() {
   })
 
   swatches.replaceChildren(...items)
-  const ramp = samplePalette(base, rule, gradientCount, { space }).map(hexColor)
-  gradient.style.backgroundImage = `linear-gradient(90deg, ${ramp.join(', ')})`
+  const gradientCount = countInput.valueAsNumber
+  countValue.value = String(gradientCount)
+  const ramp = samplePalette(base, rule, gradientCount, { space })
+  const bands = ramp.map((color, index) => {
+    const start = 100 * index / ramp.length
+    const end = 100 * (index + 1) / ramp.length
+    return `${hexColor(color)} ${start}% ${end}%`
+  })
+  gradient.style.backgroundImage = `linear-gradient(90deg, ${bands.join(', ')})`
   gradient.setAttribute('aria-label', `${rule} gradient in ${spaceInput.selectedOptions[0].textContent}`)
 }
 
 baseInput.addEventListener('input', render)
 ruleInput.addEventListener('change', render)
 spaceInput.addEventListener('change', render)
-countInput.addEventListener('input', () => {
-  if (!countInput.validity.valid) return
-  gradientCount = countInput.valueAsNumber
-  render()
-})
-countInput.addEventListener('blur', () => {
-  if (!countInput.validity.valid) countInput.value = String(gradientCount)
-})
+countInput.addEventListener('input', render)
 render()
