@@ -112,8 +112,11 @@ test('malformed rule configurations fail in both palette APIs', () => {
     { rule: 4 },
     { rule: 'Complementary' },
     { rule: 'Triad', contrast: 20 },
+    Object.assign(Object.create({ contrast: 20 }), { rule: 'Triad' }),
     { rule: 'Analogous', alt: false },
     { rule: 'Tetrad', angles: 10 },
+    { rule: 'Tetrad', angles: undefined },
+    { rule: 'Tetrad', [Symbol('angle')]: undefined },
     { rule: 'Tetrad', alt: 1 },
     { rule: 'Tetrad', alt: null },
     { rule: 'Analogous', contrast: '25' },
@@ -129,6 +132,28 @@ test('malformed rule configurations fail in both palette APIs', () => {
     assert.throws(() => generatePalette(base, config), RangeError)
     assert.throws(() => samplePalette(base, config, 5), RangeError)
   }
+})
+
+test('undefined settings act as omitted options in both palette APIs', () => {
+  const base = [140, 80, 200]
+  for (const rule of ['Analogous', 'Triad', 'Tetrad']) {
+    const config = { rule, angle: undefined, contrast: undefined, alt: undefined }
+    assert.deepEqual(generatePalette(base, config), generatePalette(base, rule))
+    assert.deepEqual(samplePalette(base, config, 17), samplePalette(base, rule, 17))
+  }
+})
+
+test('both palette APIs accept a rule and settings exposed by prototype getters', () => {
+  class TriadConfig {
+    get rule() { return 'Triad' }
+    get angle() { return -45 }
+  }
+
+  const base = [140, 80, 200]
+  const config = new TriadConfig()
+  const literal = { rule: 'Triad', angle: -45 }
+  assert.deepEqual(generatePalette(base, config), generatePalette(base, literal))
+  assert.deepEqual(samplePalette(base, config, 17), samplePalette(base, literal, 17))
 })
 
 test('hue wrap remains in range for inputs immediately below red', () => {

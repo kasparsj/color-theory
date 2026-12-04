@@ -142,11 +142,15 @@ function monochrome(base: RGB): RGB[] {
   ]
 }
 
-function checkConfigKeys(config: RuleConfig, ...keys: string[]): void {
-  for (const key of Reflect.ownKeys(config)) {
-    if (typeof key !== 'string' || (key !== 'rule' && !keys.includes(key))) {
-      throw new RangeError(`Unsupported option for the ${config.rule} palette rule: ${String(key)}`)
-    }
+const ruleOptionKeys = ['angle', 'contrast', 'alt'] as const
+
+function checkConfigKeys(config: RuleConfig, ...allowed: (typeof ruleOptionKeys)[number][]): void {
+  const unknownKey = Reflect.ownKeys(config).find(key =>
+    key !== 'rule' && !ruleOptionKeys.some(option => option === key))
+  const invalidKey = unknownKey ?? ruleOptionKeys.find(key =>
+    !allowed.includes(key) && config[key] !== undefined)
+  if (invalidKey !== undefined) {
+    throw new RangeError(`Unsupported option for the ${config.rule} palette rule: ${String(invalidKey)}`)
   }
 }
 
@@ -161,7 +165,7 @@ function readFloat(value: number | undefined, name: string, multiplier = 1): num
 }
 
 function configuredPalette(base: RGB, config: RuleConfig): RGB[] {
-  if (typeof config !== 'object' || config === null || Array.isArray(config) || !Object.hasOwn(config, 'rule')) {
+  if (typeof config !== 'object' || config === null || Array.isArray(config) || !('rule' in config)) {
     throw new RangeError('Palette configuration must be an object with a rule')
   }
   switch (config.rule) {

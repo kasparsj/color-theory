@@ -1,10 +1,19 @@
 import { generatePalette, samplePalette, type RGB, type Rule, type RuleConfig } from '../../dist/index.js'
 
+class TriadConfig {
+  get rule(): 'Triad' { return 'Triad' }
+  get angle() { return -45 }
+}
+
 export function checkRuleTypes(base: RGB, rule: Rule, config: RuleConfig): void {
   generatePalette(base, rule)
   generatePalette(base, config)
   generatePalette(base, { rule: 'Analogous', angle: -25.5, contrast: 40 })
   generatePalette(base, { rule: 'Triad' })
+  generatePalette(base, { rule: 'Triad', contrast: undefined })
+  generatePalette(base, new TriadConfig())
+  samplePalette(base, { rule: 'Triad', contrast: undefined }, 7)
+  samplePalette(base, new TriadConfig(), 7)
   samplePalette(base, { rule: 'Tetrad', angle: 42, alt: true }, 7, { space: 'rgb', positions: [0, 0.3, 0.7, 1] })
   samplePalette(base, 'Complementary', 7)
 
