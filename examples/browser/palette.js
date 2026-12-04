@@ -7,9 +7,10 @@ const countInput = document.querySelector('#gradient-count')
 const countValue = document.querySelector('#gradient-count-value')
 const swatches = document.querySelector('#swatches')
 const gradient = document.querySelector('#gradient')
-const copyStatus = document.querySelector('#copy-status')
-const copyFallback = document.querySelector('#copy-fallback')
-const copyValues = {}
+const gradientCode = document.querySelector('#gradient-css')
+const swatchCode = document.querySelector('#swatch-hex')
+const npmCode = document.querySelector('#npm-code')
+const copyStatuses = document.querySelectorAll('.copy-status')
 
 function hexColor(rgb) {
   return '#' + rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')
@@ -40,13 +41,13 @@ function render() {
     const end = 100 * (index + 1) / ramp.length
     return `${hexColor(color)} ${start}% ${end}%`
   })
-  const gradientImage = `linear-gradient(90deg, ${bands.join(', ')})`
+  const gradientImage = `linear-gradient(\n  90deg,\n  ${bands.join(',\n  ')}\n)`
   gradient.style.backgroundImage = gradientImage
   gradient.setAttribute('aria-label', `${rule} gradient in ${spaceInput.selectedOptions[0].textContent}`)
 
-  copyValues.css = `background-image: ${gradientImage};`
-  copyValues.hex = swatchColors.join('\n')
-  copyValues.javascript = [
+  gradientCode.textContent = `background-image: ${gradientImage};`
+  swatchCode.textContent = swatchColors.join('\n')
+  npmCode.textContent = [
     "import { generatePalette, samplePalette } from 'color-theory'",
     '',
     `const base = [${base.join(', ')}]`,
@@ -54,25 +55,29 @@ function render() {
     'const swatches = generatePalette(base, rule)',
     `const ramp = samplePalette(base, rule, ${gradientCount}, { space: ${JSON.stringify(space)} })`,
   ].join('\n')
-  copyStatus.textContent = ''
-  copyFallback.hidden = true
+  for (const status of copyStatuses) {
+    status.textContent = ''
+  }
 }
 
-for (const button of document.querySelectorAll('[data-copy]')) {
+for (const button of document.querySelectorAll('.copy-button')) {
+  const code = document.getElementById(button.getAttribute('aria-controls'))
+  const status = button.parentElement.querySelector('.copy-status')
+
   button.addEventListener('click', async () => {
-    const value = copyValues[button.dataset.copy]
-    copyStatus.textContent = ''
-    copyFallback.hidden = true
+    status.textContent = ''
 
     try {
-      await navigator.clipboard.writeText(value)
-      copyStatus.textContent = 'Copied to clipboard.'
+      await navigator.clipboard.writeText(code.textContent)
+      status.textContent = 'Copied'
     } catch {
-      copyStatus.textContent = 'Clipboard unavailable. Copy the selected text.'
-      copyFallback.value = value
-      copyFallback.hidden = false
-      copyFallback.focus()
-      copyFallback.select()
+      code.parentElement.focus({ preventScroll: true })
+      const range = document.createRange()
+      range.selectNodeContents(code)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      status.textContent = 'Copy the selected text.'
     }
   })
 }
