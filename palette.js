@@ -73,11 +73,6 @@ function render() {
   gradientCode.textContent = `background-image: ${gradientImage};`
   swatchCode.textContent = swatchColors.join('\n')
   npmCode.textContent = [
-    ...(typeof rule === 'string' ? [] : [
-      '// Install the build used by this demo before running this code:',
-      '// npm install https://kasparsj.github.io/color-theory/color-theory-preview-012c1c8.tgz',
-      '',
-    ]),
     "import { generatePalette, samplePalette } from 'color-theory'",
     '',
     `const base = [${base.join(', ')}]`,
